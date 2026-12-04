@@ -1,0 +1,14 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "Petstore (sample)", "version": "1.0.0"},
+  "paths": {
+    "/pets": {
+      "get": {"operationId": "listPets", "summary": "List pets"},
+      "post": {"operationId": "createPet", "summary": "Create a pet"}
+    },
+    "/pets/{petId}": {
+      "get": {"operationId": "getPetById", "summary": "Get a pet"},
+      "delete": {"summary": "Delete a pet"}
+    }
+  }
+}
