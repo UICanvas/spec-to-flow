@@ -26,7 +26,22 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("spec")
     v.add_argument("xml")
 
+    s = sub.add_parser("serve", help="start the local browser interface")
+    s.add_argument("--port", type=int, default=8000)
+
     args = ap.parse_args(argv)
+    if args.cmd == "serve":
+        from .web import serve
+
+        try:
+            serve(args.port)
+        except KeyboardInterrupt:
+            print("\nStopping specgen server.", file=sys.stderr)
+        except OSError as e:
+            print(f"Could not start local server: {e}", file=sys.stderr)
+            return 2
+        return 0
+
     ops = extract_operations(load_spec(args.spec))
 
     if args.cmd == "validate":

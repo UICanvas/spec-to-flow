@@ -1,7 +1,14 @@
+import json
+import threading
+from http.server import ThreadingHTTPServer
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
 from specgen.generator import FlawedGenerator, TemplateGenerator
 from specgen.loop import run
 from specgen.spec import extract_operations, load_spec
 from specgen.validator import validate
+from specgen.web import SpecgenHandler
 
 SPEC = "examples/petstore.json"
 
@@ -55,3 +62,51 @@ def test_loop_reports_failure_when_repair_cannot_converge():
 def test_path_params_become_uri_params():
     xml = TemplateGenerator().generate(ops())
     assert "attributes.uriParams.petId" in xml
+
+
+def test_local_web_api_generates_and_repairs_flawed_output():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), SpecgenHandler)
+    thread = threading.Thread(target=server.serve_forever)
+    thread.start()
+    try:
+        body = json.dumps({"spec": load_spec(SPEC), "demo_flawed": True}).encode()
+        request = Request(
+            f"http://127.0.0.1:{server.server_port}/api/generate",
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urlopen(request) as response:
+            result = json.load(response)
+        assert result["valid"] is True
+        assert result["iterations"] == 2
+        assert result["operations"] == 4
+        assert "<mule" in result["xml"]
+    finally:
+        server.shutdown()
+        thread.join()
+        server.server_close()
+
+
+def test_local_web_api_rejects_non_object_spec():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), SpecgenHandler)
+    thread = threading.Thread(target=server.serve_forever)
+    thread.start()
+    try:
+        request = Request(
+            f"http://127.0.0.1:{server.server_port}/api/generate",
+            data=b'{"spec":[]}',
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            urlopen(request)
+        except HTTPError as error:
+            assert error.code == 400
+            assert "OpenAPI spec object" in json.load(error)["error"]
+        else:
+            raise AssertionError("Expected HTTP 400 for a non-object spec")
+    finally:
+        server.shutdown()
+        thread.join()
+        server.server_close()

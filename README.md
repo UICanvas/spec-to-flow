@@ -54,8 +54,11 @@ pip install -e ".[dev]"
 specgen generate examples/petstore.json -o flows.xml     # clean generation
 specgen generate examples/petstore.json --demo-flawed    # watch the repair loop work
 specgen validate examples/petstore.json flows.xml        # validate any XML against a spec
+specgen serve                                             # open http://127.0.0.1:8000
 pytest -q
 ```
+
+`specgen serve` starts a browser interface bound to localhost. Paste an OpenAPI JSON document, generate flows, and optionally demonstrate the repair loop. Stop the server with Ctrl+C.
 
 Optional: `pip install -e ".[yaml]"` for YAML specs; `pip install -e ".[llm]"` then `export OPENAI_API_KEY=...` and use `--llm`.
 
